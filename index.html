@@ -33,6 +33,8 @@ window.TAB_PLAYER_CONFIG = {
 
   encoding: 'windows-1251', // Кодировка старых файлов .gp3/.gp4/.gp5 (русские названия). Для .gp/.gpx не важна
   height: '100vh',          // Высота плеера: '100vh' = весь экран, или например '800px'
+  theme: 'dark',            // Тема по умолчанию: 'dark' (чёрная) или 'light' (белая). Выбор посетителя запоминается
+  frame: true,              // Оформить плеер как «окно приложения» (рамка, тень, отступы). false — во всю ширину без рамки
   accent: '#f5a524',        // Акцентный цвет (кнопки, курсор, подсветка нот)
   allowLocalFiles: true,    // Показать кнопку «Открыть файл» (файл с компьютера посетителя)
   allowUrlInput: true       // Показать поле «Вставить ссылку» (любая прямая ссылка)
@@ -48,13 +50,14 @@ window.TAB_PLAYER_CONFIG = {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 
-<!-- ===================== 3. ОФОРМЛЕНИЕ (тёмная тема) ===================== -->
+<!-- ===================== 3. ОФОРМЛЕНИЕ (чёрная и белая темы) ===================== -->
 <style>
   /* Все стили начинаются с .atp — они не пересекаются со стилями Tilda */
   .atp{
     --bg:#0c0d10; --surface:#14161b; --surface2:#1b1e25; --surface3:#23272f;
     --line:#2a2e37; --text:#ecebe8; --muted:#8d919b; --faint:#5d616b;
-    --accent:#f5a524; --accent-ink:#1a1305; --danger:#ef5f5f;
+    --accent:#f5a524; --accent-ink:#1a1305; --accent-text:var(--accent); --danger:#ef5f5f;
+    --shadow:0 30px 80px -24px rgba(0,0,0,.7);
     --radius:12px; --h:100vh;
     position:relative; width:100%; height:var(--h); min-height:520px;
     display:flex; flex-direction:column; overflow:hidden;
@@ -62,6 +65,39 @@ window.TAB_PLAYER_CONFIG = {
     font:14px/1.4 'Onest',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
     -webkit-font-smoothing:antialiased;
   }
+  /* ---- Белая тема: те же переменные, другие значения ---- */
+  .atp[data-theme="light"]{
+    --bg:#f4f3f0; --surface:#ffffff; --surface2:#f2f1ed; --surface3:#e5e3de;
+    --line:#dcd9d2; --text:#17181c; --muted:#5d616b; --faint:#9a9ea7;
+    --accent-text:#a86400; --danger:#d63b3b;
+    --shadow:0 30px 70px -28px rgba(30,25,15,.35);
+  }
+  .atp{transition:background-color .25s,color .25s}
+
+  /* ---- «Окно приложения»: рамка, мягкая тень, акцентная полоска сверху ---- */
+  .atp.framed{
+    width:calc(100% - 32px); max-width:1680px; margin:16px auto; height:calc(var(--h) - 32px);
+    border-radius:18px; border:1px solid var(--line);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 14%,transparent),var(--shadow),0 0 90px -40px var(--accent);
+  }
+  .atp.framed::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;z-index:30;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--accent) 30%,var(--accent) 70%,transparent);opacity:.9}
+
+  /* ---- Полноэкранный режим (работает и на iPhone, где «настоящего» полноэкранного режима нет) ---- */
+  .atp.is-full{position:fixed!important;inset:0;z-index:2147483000;width:100%!important;max-width:none!important;
+    height:100vh!important;height:100dvh!important;min-height:0;margin:0!important;border-radius:0!important;border:0!important;box-shadow:none!important}
+  .atp.is-full::before{display:none}
+  html.atp-lock,html.atp-lock body{overflow:hidden!important;overscroll-behavior:none}
+  .atp-full-exit{display:none}
+  .atp.is-full .atp-full-exit{display:block}
+  .atp.is-full .atp-full-enter{display:none}
+
+  /* ---- Всплывающее сообщение ---- */
+  .atp-toast{position:absolute;left:50%;top:14px;z-index:25;transform:translate(-50%,-8px);opacity:0;pointer-events:none;
+    max-width:calc(100% - 24px);padding:10px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--accent);
+    color:var(--text);box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:13px;text-align:center;transition:opacity .2s,transform .2s}
+  .atp-toast.show{opacity:1;transform:translate(-50%,0)}
+
   .atp *,.atp *::before,.atp *::after{box-sizing:border-box}
   .atp button,.atp select,.atp input{font:inherit;color:inherit}
   /* Иконки интерфейса (не трогаем SVG нот внутри .atp-view) */
@@ -88,7 +124,7 @@ window.TAB_PLAYER_CONFIG = {
   .atp-btn:hover{border-color:var(--faint);background:var(--surface3)}
   .atp-btn:active{transform:scale(.97)}
   .atp-btn:focus-visible,.atp-select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .atp-btn.on{background:color-mix(in srgb,var(--accent) 16%,var(--surface2));border-color:var(--accent);color:var(--accent)}
+  .atp-btn.on{background:color-mix(in srgb,var(--accent) 16%,var(--surface2));border-color:var(--accent);color:var(--accent-text)}
   .atp-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
   .atp-btn.icon{padding:0}
   .atp-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
@@ -99,7 +135,7 @@ window.TAB_PLAYER_CONFIG = {
   /* ---- Основная область: список инструментов + ноты ---- */
   .atp-body{flex:1;display:flex;min-height:0;position:relative}
   .atp-side{width:280px;flex:0 0 280px;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);min-height:0;transition:margin .2s}
-  .atp.side-hidden .atp-side{margin-left:-280px}
+  .atp.side-hidden .atp-side{margin-left:-280px;box-shadow:none!important;visibility:hidden}
   .atp-side-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em}
   .atp-info{padding:0 16px 12px;border-bottom:1px solid var(--line)}
   .atp-info b{display:block;font-size:16px;font-weight:600;line-height:1.25;word-break:break-word}
@@ -109,12 +145,12 @@ window.TAB_PLAYER_CONFIG = {
   .atp-track.shown{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
   .atp-track-top{display:flex;align-items:center;gap:10px;cursor:pointer}
   .atp-ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--surface3);color:var(--muted);flex:none}
-  .atp-track.shown .atp-ico{color:var(--accent)}
+  .atp-track.shown .atp-ico{color:var(--accent-text)}
   .atp-tname{flex:1;min-width:0}
   .atp-tname b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .atp-tname span{font-size:12px;color:var(--muted)}
   .atp-eye{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--faint)}
-  .atp-track.shown .atp-eye{color:var(--accent);border-color:var(--accent)}
+  .atp-track.shown .atp-eye{color:var(--accent-text);border-color:var(--accent)}
   .atp-eye svg{width:15px;height:15px}
   .atp-track-ctl{display:flex;align-items:center;gap:6px;margin-top:10px}
   .atp-ms{height:26px;min-width:30px;padding:0 8px;font-size:11px;font-weight:700;border-radius:7px;border:1px solid var(--line);background:transparent;cursor:pointer;color:var(--muted)}
@@ -182,6 +218,32 @@ window.TAB_PLAYER_CONFIG = {
     .atp-sep{display:none}
     .atp-vol{display:none}
   }
+  /* Полноэкранный режим на телефоне: всё управление на одном экране без прокрутки */
+  @media (max-width:560px){
+    .atp-song{flex:1 1 120px}
+    .atp.is-full .atp-url{display:none}
+    .atp.is-full .atp-hint{display:none}
+    .atp.is-full [data-el=filebtn]{order:0}
+  }
+  @media (max-width:400px){
+    [data-el=zoom]{display:none}
+    .atp-transport{gap:5px}
+  }
+  /* Телефон, повёрнутый горизонтально (низкий экран): компактные панели в одну строку */
+  @media (max-height:520px){
+    .atp{min-height:0}
+    .atp-top,.atp-transport{padding:6px 10px;gap:6px;flex-wrap:nowrap}
+    .atp-top{overflow-x:auto}
+    .atp-transport{overflow-x:auto;scrollbar-width:none}
+    .atp-transport::-webkit-scrollbar{display:none}
+    .atp-url,.atp-brand,.atp-hint{display:none!important}
+    .atp-btn,.atp-select,.atp-small{height:34px;min-width:34px}
+    .atp-play{width:40px;height:40px}
+    .atp-seek{order:0;flex:1 0 180px}
+    .atp-sep{display:none}
+    .atp-vol{display:none}
+    .atp-side-h{padding-top:8px}
+  }
   @media print{.atp-top,.atp-side,.atp-transport{display:none}}
 </style>
 
@@ -205,6 +267,10 @@ window.TAB_PLAYER_CONFIG = {
       <span class="atp-hide-m">Файл</span>
       <input type="file" data-el="file" accept=".gp,.gpx,.gp3,.gp4,.gp5,.gp7,.xml,.musicxml,.mxl" hidden>
     </label>
+    <!-- Переключатель темы: чёрная / белая -->
+    <button class="atp-btn icon" data-act="theme" title="Тема: чёрная / белая" aria-label="Сменить тему">
+      <svg viewBox="0 0 24 24" data-el="themeicon"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+    </button>
   </div>
 
   <div class="atp-body">
@@ -221,6 +287,9 @@ window.TAB_PLAYER_CONFIG = {
     <div class="atp-view" data-el="view">
       <div class="atp-score" data-el="score"></div>
     </div>
+
+    <!-- Короткие сообщения (например, о смене вида нотации) -->
+    <div class="atp-toast" data-el="toast" role="status" aria-live="polite"></div>
 
     <!-- Окно загрузки / ошибки -->
     <div class="atp-overlay" data-el="overlay">
@@ -280,7 +349,10 @@ window.TAB_PLAYER_CONFIG = {
     </div>
     <span class="atp-sound" data-el="sound"></span>
     <button class="atp-btn icon atp-hide-m" data-act="print" title="Печать / PDF" aria-label="Печать"><svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
-    <button class="atp-btn icon" data-act="full" title="На весь экран" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+    <button class="atp-btn icon" data-act="full" title="На весь экран" aria-label="На весь экран">
+      <svg class="atp-full-enter" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      <svg class="atp-full-exit" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+    </button>
   </div>
 </div>
 
@@ -305,6 +377,19 @@ window.TAB_PLAYER_CONFIG = {
   if (CFG.allowUrlInput === false) el('urlform').style.display = 'none';
   if (CFG.allowLocalFiles === false) el('filebtn').style.display = 'none';
   if (window.innerWidth < 900) root.classList.add('side-hidden');
+  if (CFG.frame !== false) root.classList.add('framed');
+
+  // Тема: сначала выбор посетителя (запоминается в браузере), иначе — из настроек
+  var THEME_KEY = 'atp-theme', theme = 'dark';
+  try { theme = localStorage.getItem(THEME_KEY) || CFG.theme || 'dark'; } catch (e) { theme = CFG.theme || 'dark'; }
+  root.setAttribute('data-theme', theme);
+
+  // Всплывающее сообщение на 4 секунды
+  var toastTimer;
+  function toast(msg) {
+    var t = el('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 4000);
+  }
 
   // ---------- Окно состояния (загрузка / ошибка / подсказка) ----------
   function showLoading(text) {
@@ -338,6 +423,15 @@ window.TAB_PLAYER_CONFIG = {
     var css = getComputedStyle(root);
     var accent = (CFG.accent || css.getPropertyValue('--accent') || '#f5a524').trim();
 
+    // Цвета нот для каждой темы
+    function noteColors(t) {
+      return t === 'light'
+        ? { staffLineColor: '#b4b7bf', barSeparatorColor: '#7d818b', barNumberColor: '#a86400',
+            mainGlyphColor: '#17181c', secondaryGlyphColor: 'rgba(23,24,28,0.5)', scoreInfoColor: '#17181c' }
+        : { staffLineColor: '#4a4f5a', barSeparatorColor: '#6b707c', barNumberColor: accent,
+            mainGlyphColor: '#ecebe8', secondaryGlyphColor: 'rgba(236,235,232,0.55)', scoreInfoColor: '#ecebe8' };
+    }
+
     // ---------- Создаём alphaTab ----------
     var api = new AT.AlphaTabApi(el('score'), {
       core: {
@@ -350,15 +444,8 @@ window.TAB_PLAYER_CONFIG = {
         scale: 1,
         layoutMode: AT.LayoutMode.Page,
         staveProfile: AT.StaveProfile.ScoreTab,
-        // Цвета нот под тёмную тему
-        resources: {
-          staffLineColor: '#4a4f5a',
-          barSeparatorColor: '#6b707c',
-          barNumberColor: accent,
-          mainGlyphColor: '#ecebe8',
-          secondaryGlyphColor: 'rgba(236,235,232,0.55)',
-          scoreInfoColor: '#ecebe8'
-        }
+        // Цвета нот под выбранную тему (см. NOTE_COLORS ниже)
+        resources: noteColors(theme)
       },
       player: {
         playerMode: AT.PlayerMode.EnabledSynthesizer, // встроенный синтезатор
@@ -438,9 +525,24 @@ window.TAB_PLAYER_CONFIG = {
     }
 
     // ---------- События alphaTab ----------
+    // Все ошибки показываем по-русски. Технические подробности (на английском) — только в консоли браузера.
+    var recovering = false;
     api.error.on(function (e) {
       console.error('[tab-player]', e);
-      showError('Ошибка при открытии файла', '<p>' + esc(e && e.message ? e.message : 'Файл повреждён или формат не поддерживается.') + '</p>');
+      // Если ошибка случилась при отрисовке уже открытой песни — пробуем вид «Ноты + табы»
+      if (score && !recovering && el('stave').value !== 'scoretab') {
+        recovering = true;
+        el('stave').value = 'scoretab'; setStave('scoretab');
+        api.renderTracks(shown);
+        toast('Этот вид не подходит для выбранных инструментов — включён режим «Ноты + табы»');
+        setTimeout(function () { recovering = false; }, 3000);
+        return;
+      }
+      if (score) {
+        showError('Не удалось нарисовать ноты', '<p>Выберите другой инструмент или другой вид нотации (Табы / Ноты + табы / Ноты).</p>');
+      } else {
+        showError('Не получилось открыть файл', '<p>Файл повреждён или его формат не поддерживается. Подходят Guitar Pro 3–8 (.gp3, .gp4, .gp5, .gpx, .gp) и MusicXML.</p>');
+      }
     });
 
     // Песня прочитана: показываем название и список инструментов
@@ -451,6 +553,7 @@ window.TAB_PLAYER_CONFIG = {
       el('tcount').textContent = s.tracks.length;
       shown = [s.tracks[0]];
       buildTracks();
+      fixStaveForDrums(true);
     });
 
     api.renderStarted.on(function () { if (!el('card').classList.contains('err')) showLoading('Рисую ноты…'); });
@@ -542,7 +645,30 @@ window.TAB_PLAYER_CONFIG = {
         box.appendChild(d);
       });
     }
+    // ---------- Ударные и табулатура ----------
+    // У барабанов нет табулатуры: в режиме «Табы» alphaTab не может их нарисовать.
+    // Поэтому, если на экране только ударные — включаем «Ноты», если ударные вместе с другими — «Ноты + табы».
+    // Когда ударные убраны с экрана — возвращаем вид, который выбрал посетитель.
+    var wantedStave = 'scoretab';
+    function isDrums(t) { return kind(t)[0] === 'drums'; }
+    function setStave(v) {
+      api.settings.display.staveProfile = { tab: AT.StaveProfile.Tab, scoretab: AT.StaveProfile.ScoreTab, score: AT.StaveProfile.Score }[v];
+      api.updateSettings();
+    }
+    function fixStaveForDrums(silent) {
+      var v = wantedStave;
+      if (v === 'tab' && shown.some(isDrums)) {
+        v = shown.every(isDrums) ? 'score' : 'scoretab';
+        if (!silent) toast(v === 'score'
+          ? 'У ударных нет табулатуры — включён режим «Ноты»'
+          : 'У ударных нет табулатуры — включён режим «Ноты + табы»');
+      }
+      if (el('stave').value !== v) el('stave').value = v;
+      setStave(v);
+    }
+
     function render() {
+      fixStaveForDrums();
       api.renderTracks(shown);
       [].forEach.call(el('tracks').children, function (d, i) { d.classList.toggle('shown', isShown(score.tracks[i])); });
     }
@@ -559,11 +685,62 @@ window.TAB_PLAYER_CONFIG = {
       api.updateSettings();
     };
     act('print').onclick = function () { api.print(); };
-    act('full').onclick = function () {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else if (root.requestFullscreen) root.requestFullscreen();
-      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    };
+    // ---------- Полноэкранный режим ----------
+    // На компьютере и Android используется настоящий полноэкранный режим браузера.
+    // На iPhone его нет, поэтому плеер сам растягивается на весь экран поверх страницы.
+    // Плеер на время переносится прямо в <body>, чтобы блоки Tilda не мешали ему занять экран.
+    var placeholder = document.createComment('tab-player'), lastWidth = 0;
+    function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement; }
+    function relayout() {
+      setTimeout(function () {
+        var w = el('view').clientWidth;
+        if (score && Math.abs(w - lastWidth) > 4) api.render();
+        lastWidth = w;
+      }, 200);
+    }
+    function enterFull() {
+      lastWidth = el('view').clientWidth;
+      root.parentNode.insertBefore(placeholder, root);
+      document.body.appendChild(root);
+      root.classList.add('is-full');
+      document.documentElement.classList.add('atp-lock');
+      act('full').title = 'Выйти из полноэкранного режима';
+      var req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (req) { try { var pr = req.call(root); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+      relayout();
+    }
+    function exitFull() {
+      if (!root.classList.contains('is-full')) return;
+      root.classList.remove('is-full');
+      document.documentElement.classList.remove('atp-lock');
+      if (placeholder.parentNode) { placeholder.parentNode.insertBefore(root, placeholder); placeholder.parentNode.removeChild(placeholder); }
+      act('full').title = 'На весь экран';
+      if (fsElement()) { var ex = document.exitFullscreen || document.webkitExitFullscreen; try { var pr = ex.call(document); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+      relayout();
+    }
+    act('full').onclick = function () { root.classList.contains('is-full') ? exitFull() : enterFull(); };
+    // Вышли из полноэкранного режима кнопкой Esc или жестом системы — убираем и наш режим
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) {
+      document.addEventListener(ev, function () { if (!fsElement()) exitFull(); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') exitFull(); });
+
+    // ---------- Тема ----------
+    function applyTheme(t) {
+      theme = t;
+      root.setAttribute('data-theme', t);
+      try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+      el('themeicon').innerHTML = t === 'light'
+        ? '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+      act('theme').title = t === 'light' ? 'Включить чёрную тему' : 'Включить белую тему';
+      var R = api.settings.display.resources, c = noteColors(t);
+      Object.keys(c).forEach(function (k) { R[k] = AT.model.Color.fromJson(c[k]); });
+      api.updateSettings();
+      if (score) api.render();
+    }
+    act('theme').onclick = function () { applyTheme(theme === 'light' ? 'dark' : 'light'); };
+    applyTheme(theme);
 
     // Масштаб
     var zoom = 1;
@@ -579,8 +756,9 @@ window.TAB_PLAYER_CONFIG = {
     // Скорость, вид нотации, раскладка, громкость
     el('speed').onchange = function () { api.playbackSpeed = parseFloat(this.value); };
     el('stave').onchange = function () {
-      api.settings.display.staveProfile = { tab: AT.StaveProfile.Tab, scoretab: AT.StaveProfile.ScoreTab, score: AT.StaveProfile.Score }[this.value];
-      api.updateSettings(); if (score) api.render();
+      wantedStave = this.value;
+      fixStaveForDrums();
+      if (score) api.render();
     };
     el('layout').onchange = function () {
       api.settings.display.layoutMode = this.value === 'horizontal' ? AT.LayoutMode.Horizontal : AT.LayoutMode.Page;
