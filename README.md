@@ -64,7 +64,7 @@ window.TAB_PLAYER_CONFIG = {
   height: '100vh',           // высота плеера: '100vh' = весь экран, или '800px'
   theme: 'dark',             // тема по умолчанию: 'dark' (чёрная) или 'light' (белая)
   frame: true,               // рамка «окна приложения»; false — во всю ширину
-  accent: '#f5a524',         // акцентный цвет
+  accent: '#D3FF02',         // акцентный цвет
   allowLocalFiles: true,     // кнопка «Файл»
   allowUrlInput: true        // поле «Вставьте ссылку»
 };

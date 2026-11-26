@@ -35,7 +35,7 @@ window.TAB_PLAYER_CONFIG = {
   height: '100vh',          // Высота плеера: '100vh' = весь экран, или например '800px'
   theme: 'dark',            // Тема по умолчанию: 'dark' (чёрная) или 'light' (белая). Выбор посетителя запоминается
   frame: true,              // Оформить плеер как «окно приложения» (рамка, тень, отступы). false — во всю ширину без рамки
-  accent: '#f5a524',        // Акцентный цвет (кнопки, курсор, подсветка нот)
+  accent: '#D3FF02',        // Акцентный цвет (кнопки, курсор, подсветка нот)
   allowLocalFiles: true,    // Показать кнопку «Открыть файл» (файл с компьютера посетителя)
   allowUrlInput: true       // Показать поле «Вставить ссылку» (любая прямая ссылка)
 };
@@ -56,7 +56,7 @@ window.TAB_PLAYER_CONFIG = {
   .atp{
     --bg:#0c0d10; --surface:#14161b; --surface2:#1b1e25; --surface3:#23272f;
     --line:#2a2e37; --text:#ecebe8; --muted:#8d919b; --faint:#5d616b;
-    --accent:#f5a524; --accent-ink:#1a1305; --accent-text:var(--accent); --danger:#ef5f5f;
+    --accent:#D3FF02; --accent-ink:#141a00; --accent-text:var(--accent); --danger:#ef5f5f;
     --shadow:0 30px 80px -24px rgba(0,0,0,.7);
     --radius:12px; --h:100vh;
     position:relative; width:100%; height:var(--h); min-height:520px;
@@ -69,7 +69,7 @@ window.TAB_PLAYER_CONFIG = {
   .atp[data-theme="light"]{
     --bg:#f4f3f0; --surface:#ffffff; --surface2:#f2f1ed; --surface3:#e5e3de;
     --line:#dcd9d2; --text:#17181c; --muted:#5d616b; --faint:#9a9ea7;
-    --accent-text:#a86400; --danger:#d63b3b;
+    --accent-text:#5f7300; --accent-strong:#7a9400; --danger:#d63b3b;
     --shadow:0 30px 70px -28px rgba(30,25,15,.35);
   }
   .atp{transition:background-color .25s,color .25s}
@@ -161,6 +161,7 @@ window.TAB_PLAYER_CONFIG = {
   /* Ползунки (громкость, прогресс) */
   .atp-range{-webkit-appearance:none;appearance:none;flex:1;min-width:40px;height:4px;border-radius:4px;background:var(--surface3);outline:none;cursor:pointer;
     background-image:linear-gradient(var(--accent),var(--accent));background-repeat:no-repeat;background-size:var(--p,100%) 100%}
+  .atp[data-theme="light"] .atp-range{background-image:linear-gradient(var(--accent-strong),var(--accent-strong))}
   .atp-range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   .atp-range::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:0}
 
@@ -169,9 +170,9 @@ window.TAB_PLAYER_CONFIG = {
   .atp-score{padding:24px 8px 48px}
   /* Курсор и подсветка нот при воспроизведении (классы задаёт alphaTab) */
   .atp .at-cursor-bar{background:color-mix(in srgb,var(--accent) 10%,transparent)}
-  .atp .at-cursor-beat{background:var(--accent);width:3px;box-shadow:0 0 10px var(--accent)}
+  .atp .at-cursor-beat{background:var(--accent-strong,var(--accent));width:3px;box-shadow:0 0 10px var(--accent)}
   .atp .at-selection div{background:color-mix(in srgb,var(--accent) 22%,transparent)}
-  .atp .at-highlight *{fill:var(--accent);stroke:var(--accent)}
+  .atp .at-highlight *{fill:var(--accent-strong,var(--accent));stroke:var(--accent-strong,var(--accent))}
 
   /* ---- Загрузка / ошибка / пустое состояние ---- */
   .atp-overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px)}
@@ -421,12 +422,12 @@ window.TAB_PLAYER_CONFIG = {
   function init() {
     var AT = window.alphaTab;
     var css = getComputedStyle(root);
-    var accent = (CFG.accent || css.getPropertyValue('--accent') || '#f5a524').trim();
+    var accent = (CFG.accent || css.getPropertyValue('--accent') || '#D3FF02').trim();
 
     // Цвета нот для каждой темы
     function noteColors(t) {
       return t === 'light'
-        ? { staffLineColor: '#b4b7bf', barSeparatorColor: '#7d818b', barNumberColor: '#a86400',
+        ? { staffLineColor: '#b4b7bf', barSeparatorColor: '#7d818b', barNumberColor: '#5f7300',
             mainGlyphColor: '#17181c', secondaryGlyphColor: 'rgba(23,24,28,0.5)', scoreInfoColor: '#17181c' }
         : { staffLineColor: '#4a4f5a', barSeparatorColor: '#6b707c', barNumberColor: accent,
             mainGlyphColor: '#ecebe8', secondaryGlyphColor: 'rgba(236,235,232,0.55)', scoreInfoColor: '#ecebe8' };
